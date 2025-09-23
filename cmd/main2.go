@@ -1,45 +1,37 @@
 package main
 
 import (
-	"encoding/json"
-	"fmt"
-	"io/ioutil"
+	"gotest/config"
 	"log"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
-type DatabaseConfig struct {
-	Host     string `json:"Host"`
-	Port     int    `json:"Port"`
-	User     string `json:"User"`
-	Password string `json:"Password"`
-	DBName   string `json:"DBName"`
-}
-
-type Config struct {
-	AppName   string         `json:"AppName"`
-	Port      int            `json:"Port"`
-	DebugMode bool           `json:"DebugMode"`
-	Database  DatabaseConfig `json:"Database"`
-}
-
 func main() {
-	data, err := ioutil.ReadFile("config.json")
+
+	config.LoadConfig("config.yaml")
+
+	partner, err := config.GetPartnerKey("JDB")
 	if err != nil {
-		log.Fatal("Error reading config file:", err)
+		log.Fatal(err)
 	}
 
-	var config Config
-
-	err = json.Unmarshal(data, &config)
+	privKey, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(partner.Private))
 	if err != nil {
-		log.Fatal("Error parsing JSON:", err)
+		log.Fatal(err)
 	}
-
-	fmt.Println("App Name:", config.AppName)
-	fmt.Println("Port:", config.Port)
-	fmt.Println("Debug Mode:", config.DebugMode)
-	fmt.Println("Database Host:", config.Database.Host)
-
+	//data, err := os.ReadFile("config.json")
+	//if err != nil {
+	//	log.Fatal("Error reading config file:", err)
+	//}
+	//
+	//var config models.Config
+	//
+	//err = json.Unmarshal(data, &config)
+	//if err != nil {
+	//	log.Fatal("Error parsing JSON:", err)
+	//}
+	//
 	//app := iris.New()
 	//
 	//// 註冊中介軟體

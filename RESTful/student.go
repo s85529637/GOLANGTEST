@@ -4,6 +4,8 @@ import (
 	"gotest/models"
 
 	"github.com/kataras/iris/v12"
+
+	"fmt"
 )
 
 // 註冊學生路由
@@ -14,6 +16,11 @@ func RegisterStudentRoutes(app *iris.Application) {
 
 // 處理 GET 請求，根據名字返回學生資料
 func getStudent(ctx iris.Context) {
+	var config models.Config
+	fmt.Println("App Name:", config.AppName)
+	fmt.Println("Port:", config.Port)
+	fmt.Println("Debug Mode:", config.DebugMode)
+	fmt.Println("Database Host:", config.Database.Host)
 	name := ctx.Params().Get("name")
 	ctx.JSON(iris.Map{"Student Name": name})
 }

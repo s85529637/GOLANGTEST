@@ -7,7 +7,6 @@ import (
 
 	"gotest/forward"
 
-	// 匿名匯入，觸發各平台套件的 init() 自動註冊
 	_ "gotest/platforms/nextspin"
 	_ "gotest/platforms/other"
 )

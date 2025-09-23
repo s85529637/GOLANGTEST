@@ -1,0 +1,10 @@
+partnersjwt:
+  - partnerid: "JDB"
+    public: |
+      -----BEGIN PUBLIC KEY-----
+      MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw...
+      -----END PUBLIC KEY-----
+    private: |
+      -----BEGIN RSA PRIVATE KEY-----
+      MIIEowIBAAKCAQEAw...
+      -----END RSA PRIVATE KEY-----
