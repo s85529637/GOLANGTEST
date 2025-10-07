@@ -1,10 +1,14 @@
 package models
 
 type PartnerConfig struct {
-	Partners []PartnerKey `yaml:"partnersjwt"`
+	Partners struct {
+		Public  string `yaml:"public"`
+		Private string `yaml:"private"`
+	} `yaml:"partners"`
 }
-type PartnerKey struct {
-	PartnerID string `yaml:"partnerid"`
-	Public    string `yaml:"public"`
-	Private   string `yaml:"private"`
+
+// Partner 實際使用的公私鑰
+type Partner struct {
+	Public  string
+	Private string
 }

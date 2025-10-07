@@ -1,24 +1,52 @@
 package middleware
 
 import (
-	"bytes"
-	"fmt"
-	"io"
+	"net/http"
+	"strings"
+
+	"gotest/JWT"
+	"gotest/config"
 
 	"github.com/kataras/iris/v12"
 )
 
 // 日誌中介層
-func LogMiddleware(ctx iris.Context) {
-	// 輸出請求的資訊
-	body, err := ctx.GetBody()
+func LogAndJWTMiddleware() iris.Handler {
+	// 先從設定檔讀公鑰
+	pubKey, err := JWT.LoadPublicKeyFromBase64(config.CurrentPartner.Public)
 	if err != nil {
-		fmt.Println("讀取 Body 失敗:", err)
-	} else {
-		fmt.Println("Request Body:", string(body))
-
-		ctx.Request().Body = io.NopCloser(bytes.NewBuffer(body))
+		panic("無法讀取公鑰: " + err.Error())
 	}
-	fmt.Println("Request received:", ctx.Method(), ctx.Path())
-	ctx.Next() // 繼續執行下一個中介層或路由處理
+
+	return func(ctx iris.Context) {
+		// 1. 讀 Authorization Header
+		auth := ctx.GetHeader("Authorization")
+		if auth == "" || !strings.HasPrefix(auth, "Bearer ") {
+			ctx.StatusCode(http.StatusUnauthorized)
+			ctx.JSON(iris.Map{"error": "Missing or invalid Authorization header"})
+			return
+		}
+		tokenStr := strings.TrimPrefix(auth, "Bearer ")
+
+		// 2. 驗證 JWT 簽章
+		token, err := JWT.ParseJWT(tokenStr, pubKey)
+		if err != nil || !token.Valid {
+			ctx.StatusCode(http.StatusUnauthorized)
+			ctx.JSON(iris.Map{"error": "Invalid or expired JWT"})
+			return
+		}
+
+		// 3. 解析 Payload 並放入 Context
+		_, payload, err := JWT.DecodeJWTHeaderPayload(tokenStr)
+		if err != nil {
+			ctx.StatusCode(http.StatusUnauthorized)
+			ctx.JSON(iris.Map{"error": "Invalid JWT payload"})
+			return
+		}
+
+		ctx.Values().Set("jwtClaims", payload)
+
+		// 4. 繼續執行下一個 handler
+		ctx.Next()
+	}
 }

@@ -2,52 +2,41 @@ package config
 
 import (
 	"fmt"
-	"log"
-	"os"
-
-	"github.com/golang-jwt/jwt/v5"
-	"gopkg.in/yaml.v3"
 	"gotest/models"
+	"log"
+
+	"github.com/spf13/viper"
 )
 
-var PartnerMap map[string]*Partner
+var CurrentPartner *models.Partner
 
-// LoadConfig 讀 YAML 並把所有 partner 解析到 map 裡
-func LoadConfig(path string) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		log.Fatalf("Failed to read YAML: %v", err)
+func LoadConfig() {
+	viper.SetConfigName("config")
+	viper.SetConfigType("yaml")
+	viper.AddConfigPath(".")
+	viper.AddConfigPath("./config")
+
+	if err := viper.ReadInConfig(); err != nil {
+		log.Fatalf("Error reading config file: %v", err)
 	}
 
-	var cfg PartnerConfig
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		log.Fatalf("Failed to parse YAML: %v", err)
+	fmt.Println("Config file used:", viper.ConfigFileUsed())
+
+	// 解析 struct
+	var cfg struct {
+		Partners struct {
+			Public  string `yaml:"public"`
+			Private string `yaml:"private"`
+		} `yaml:"partners"`
 	}
 
-	PartnerMap = make(map[string]*Partner)
-	for _, p := range cfg.Partners {
-		privKey, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(p.Private))
-		if err != nil {
-			log.Fatalf("Failed to parse private key for %s: %v", p.PartnerID, err)
-		}
-		pubKey, err := jwt.ParseRSAPublicKeyFromPEM([]byte(p.Public))
-		if err != nil {
-			log.Fatalf("Failed to parse public key for %s: %v", p.PartnerID, err)
-		}
-
-		PartnerMap[p.PartnerID] = &Partner{
-			PartnerID:  p.PartnerID,
-			PrivateKey: privKey,
-			PublicKey:  pubKey,
-		}
+	if err := viper.Unmarshal(&cfg); err != nil {
+		log.Fatalf("Unable to decode into struct: %v", err)
 	}
-}
 
-// GetPartner 從 map 裡取得 partner
-func GetPartner(partnerID string) (*Partner, error) {
-	p, ok := PartnerMap[partnerID]
-	if !ok {
-		return nil, fmt.Errorf("partnerID %s not found", partnerID)
+	CurrentPartner = &models.Partner{
+		Public:  cfg.Partners.Public,
+		Private: cfg.Partners.Private,
 	}
-	return p, nil
+	
 }
