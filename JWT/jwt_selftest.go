@@ -32,6 +32,7 @@ func SelfTestHandler(privKeyBase64, pubKeyBase64 string) iris.Handler {
 			"UserID":           "User123",
 			"exp":              time.Now().Add(time.Hour).Unix(),
 			"iat":              time.Now().Unix(),
+			"lang":             "zh-TW",
 		}
 
 		// 3. 產生 JWT
